@@ -176,7 +176,6 @@
   const get = (c, id) => S[c].find((x) => x.id === id);
   const cfg = () => {
     const c = { ...DEF, ...(get("config", "estudio") || {}) };
-    if (num(c.meta) === 10) c.meta = 8;
     c.meta = Math.min(20, Math.max(3, Math.round(num(c.meta)) || 8));
     return c;
   };
@@ -284,6 +283,15 @@
     COLS.forEach((c) => {
       S[c] = Object.entries(d[c] || {}).map(([id, v]) => ({ ...v, id }));
     });
+    // O cartão passou de 10 para 8 selos: ajusta uma vez só os aparelhos que já tinham aberto
+    // o app com a regra antiga. Depois disso, quem escolher 10 em Ajustes continua com 10.
+    try {
+      if (!localStorage.getItem("mf-b-meta8")) {
+        const c = S.config.find((x) => x.id === "estudio");
+        if (c && num(c.meta) === 10) c.meta = 8;
+        localStorage.setItem("mf-b-meta8", "1");
+      }
+    } catch (e) {}
     salvarLocal();
   }
   function salvarLocal() {
@@ -691,7 +699,7 @@
       const g = i === m - 1;
       return `<i class="sp${i < n ? " on" : ""}${g ? " gift" : ""}${U.pop === x.id + ":" + i ? " pop" : ""}">${g ? '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gem" transform="translate(3 3) scale(.75)"/></svg>' : spotI("", ROT[i % ROT.length])}</i>`;
     }).join("");
-    return `<div class="arch${big ? " big" : ""}" role="img" aria-label="${h("Cartão de " + x.nome + ": " + n + " de " + m + " selos")}"><div class="ar-in">${monoSVG(c.nome)}<span class="ar-sc">${h(c.nome)}</span><span class="ar-lbl">cartão fidelidade</span><div class="spots ${m - 1 <= 9 ? "c3" : "c4"}">${sl}</div><b class="ar-cli">${h(x.nome)}</b><span class="ar-pr">${n >= m ? "Prêmio liberado: " + h(c.premio) : n + " de " + m + " · " + (m - n === 1 ? "falta 1" : "faltam " + (m - n)) + " para " + h(c.premio)}</span><span class="ar-tag">Toda musa usa piercing</span></div></div>`;
+    return `<div class="arch${big ? " big" : ""}" role="img" aria-label="${h("Cartão de " + x.nome + ": " + n + " de " + m + " selos")}"><div class="ar-in">${monoSVG(c.nome)}<span class="ar-sc">${h(c.nome)}</span><span class="ar-lbl">cartão fidelidade</span><div class="spots ${m === 8 ? "c8" : m - 1 <= 9 ? "c3" : "c4"}">${sl}</div><b class="ar-cli">${h(x.nome)}</b><span class="ar-pr">${n >= m ? "Prêmio liberado: " + h(c.premio) : n + " de " + m + " · " + (m - n === 1 ? "falta 1" : "faltam " + (m - n)) + " para " + h(c.premio)}</span><span class="ar-tag">Toda musa usa piercing</span></div></div>`;
   }
   function cardMsg(x) {
     const c = cfg(),
@@ -952,9 +960,9 @@ ${x ? "" : `<label>Selos que já tem no cartão de papel<input name="selos" type
     g.fillStyle = "#836150";
     g.font = "400 30px Jost, sans-serif";
     g.fillText("cartão fidelidade", mx, my + 212);
-    const cols = m - 1 <= 9 ? 3 : 4,
-      s = cols === 3 ? 92 : 76,
-      gap = cols === 3 ? 28 : 22,
+    const cols = m === 8 ? 4 : m - 1 <= 9 ? 3 : 4,
+      s = cols === 3 || m === 8 ? 92 : 76,
+      gap = cols === 3 || m === 8 ? 28 : 22,
       y0 = my + 262,
       bp = new Path2D(BP),
       ap = new Path2D(AP),
@@ -2536,7 +2544,3 @@ ${ex ? `<p class="sub">Ainda há ${h(pl(ex, "registro de exemplo", "registros de
     }, 10000);
   })();
 }
-
-
-
-

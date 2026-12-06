@@ -1,5 +1,6 @@
 # Cópias de segurança baixadas pelo app: têm dados das clientes e não devem ir para o GitHub
 michelle-farias-plano-b-*.json
+fichas-anamnese-*.json
 *.csv
 
 # Arquivos do sistema
