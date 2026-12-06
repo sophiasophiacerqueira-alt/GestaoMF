@@ -25,6 +25,9 @@
     const escuro = tema === "escuro";
     if (escuro) pagina.dataset.tema = "escuro";
     else delete pagina.dataset.tema;
+    // cor da barra do navegador no celular
+    const cor = document.querySelector('meta[name="theme-color"]');
+    if (cor) cor.content = escuro ? "#211a1d" : "#ede3e3";
     const botao = document.getElementById("tema");
     if (!botao) return;
     botao.setAttribute("aria-pressed", String(escuro));

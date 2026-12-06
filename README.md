@@ -2,7 +2,7 @@
 
 Aplicativo web de gestão para o estúdio de piercing **Michelle Farias**. Ele junta agenda, clientes, cartão fidelidade virtual, estoque de materiais e caixa, e as áreas conversam entre si: um atendimento concluído já atualiza o estoque, o cartão da cliente, o caixa e a agenda.
 
-Este é o **protótipo B**, a versão minimalista e mais feminina, feita a partir da identidade da recepção do estúdio: monograma MF, painel em arco, manchas de oncinha rosa e a frase "Toda musa usa piercing". O app tem botão de modo escuro, cartão fidelidade com 8 selos e ficha de anamnese.
+Este é o **protótipo B**, a versão minimalista e mais feminina, feita a partir da identidade da recepção do estúdio: monograma MF, painel em arco, manchas de oncinha rosa e a frase "Toda musa usa piercing". O app tem botão de modo escuro, cartão fidelidade com 8 selos e ficha de anamnese, que só a Michelle abre, com senha.
 
 Autora: **Hanna Sophia Aragão Cerqueira**, 2026.
 
@@ -23,6 +23,7 @@ O site é publicado pelo GitHub Pages a partir da branch `main`. Cada mudança e
 | Modo escuro | JavaScript | `js/tema.js` |
 | Ficha de anamnese (com o próprio CSS dentro) | JavaScript | `js/anamnese.js` |
 | Dados de exemplo | JavaScript (objeto no formato JSON) | `js/exemplos.js` |
+| Ícone do site, ícone do celular e imagem do link no WhatsApp | SVG e PNG | `img/` |
 | Letras | Google Fonts: Cormorant Garamond, Jost e Allura | link no `index.html` |
 
 O projeto não usa framework (React, Vue, Bootstrap), biblioteca nem etapa de build. O navegador lê os arquivos do jeito que estão.
@@ -38,7 +39,12 @@ michelle-farias-plano-b/
 │   ├── tema.js       botão do modo escuro
 │   ├── exemplos.js   dados de exemplo (fictícios)
 │   ├── app.js        lógica do aplicativo
-│   └── anamnese.js   ficha de anamnese (arquivo único)
+│   └── anamnese.js   ficha de anamnese, com senha (arquivo único)
+├── img/
+│   ├── icone.svg         ícone da aba do navegador
+│   ├── icone-32.png      o mesmo ícone, para navegadores que não leem SVG
+│   ├── icone-180.png     ícone da tela inicial do celular
+│   └── compartilhar.png  imagem que aparece quando o link é enviado
 ├── .gitignore        impede subir cópias de segurança e fichas com dados reais
 └── README.md
 ```
@@ -47,6 +53,7 @@ michelle-farias-plano-b/
 
 ### index.html
 
+- O `<head>` tem o título "Michelle Farias · Gestão", os ícones da pasta `img/`, a cor da barra do navegador no celular e as tags `og:` da prévia do link (WhatsApp e redes). A tag `robots` com `noindex` deixa o site fora do Google, porque é uma ferramenta interna do estúdio.
 - Um `<svg>` escondido guarda os ícones como `<symbol id="i-cal">`, `<symbol id="i-lua">` e outros. Cada ícone é usado com `<use href="#i-cal">`.
 - `<header class="top">` tem o monograma MF, o nome do estúdio, o botão **Novo atendimento**, os botões de **modo escuro**, **Ajustes** e **fichas de anamnese** (a prancheta, colocada pelo `js/anamnese.js`), e as abas: Hoje, Clientes, Fidelidade, Materiais e Caixa.
 - `<main id="main">` fica vazio no HTML: o JavaScript desenha ali a tela da aba aberta.
@@ -101,10 +108,16 @@ Se algo for lançado errado, o atendimento pode ser desfeito e tudo volta como e
 
 ### js/anamnese.js
 
-- Abre pela prancheta do cabeçalho: lista de fichas com busca pelo nome, **Nova ficha**, ver, imprimir, apagar e **Baixar cópia** (JSON).
+- Abre pela prancheta do cabeçalho. **Só a Michelle abre:** as fichas têm dados de saúde, então pedem uma senha que só ela sabe. O resto do app continua aberto para a equipe.
+- **Primeira vez:** a Michelle cria a senha (pelo menos 6 letras ou números, digitada duas vezes). **Depois:** a cada vez que abre, o app pede a senha. Dá para trocar a senha na lista de fichas, informando a senha atual.
+- **Trancam sozinhas:** ao fechar a janela (no X, em **Trancar** ou com Esc), ao recarregar a página e depois de 10 minutos sem uso.
+- **Quem preenche não vê as outras:** em **Nova ficha**, a cliente preenche e assina. Ao salvar (ou sair sem salvar), as fichas trancam e aparece "Obrigada! Agora é só devolver o aparelho para a Michelle". A ficha nova também não sugere nomes de outras clientes.
+- **Com a senha aberta:** lista com busca pelo nome (sem ligar para acentos), ver, imprimir, apagar, **Baixar cópia** e **Restaurar cópia** (arquivo JSON). A cópia baixada não tem senha, então deve ficar num lugar seguro.
+- **Esqueceu a senha:** ela não tem como ser recuperada, nem por quem fez o app. A saída é apagar as fichas daquele aparelho (escrevendo APAGAR), criar uma senha nova e restaurar a última cópia baixada.
+- **Como a senha protege:** a senha nunca é guardada. Ela vira uma chave com PBKDF2 (SHA-256, 310 mil voltas, com sal) e as fichas são criptografadas com AES-GCM de 256 bits, pela Web Crypto API do próprio navegador. Por isso precisa do endereço seguro (`https://`), como o do GitHub Pages.
 - A ficha tem os dados da cliente (o responsável é obrigatório para menores de 18 anos), o procedimento, 13 perguntas de saúde com Sim e Não ("Qual?" aparece em algumas quando a resposta é Sim), observações, o consentimento e a assinatura com o dedo ou o mouse.
 - É um arquivo só: ele mesmo coloca o próprio CSS e o botão no cabeçalho, sem mexer no `app.js`. O CSS usa as variáveis de cor do app, então a ficha segue a paleta e o modo escuro.
-- As fichas ficam no `localStorage`, na chave `mf-b-anamnese`, separadas dos dados do app. Cada ficha é um objeto JSON com `cliente`, `procedimento`, `saude`, `obs`, `consentimento` e `assinatura` (imagem PNG).
+- As fichas ficam no **IndexedDB** do navegador, no banco `mf-b-anamnese`, separadas dos dados do app e criptografadas. Aberta, cada ficha é um objeto JSON com `cliente`, `procedimento`, `saude`, `obs`, `consentimento` e `assinatura` (imagem PNG).
 
 ## Dados
 
@@ -124,7 +137,7 @@ Os dados ficam em oito coleções. Cada coleção é uma lista de registros, e c
 ### Onde os dados ficam
 
 - **Dentro do Claude**, onde o protótipo foi publicado: no banco de dados do Claude (`window.claude.use('db')`), compartilhado entre quem tem acesso de edição.
-- **Fora do Claude** (GitHub Pages ou arquivo aberto no computador): no `localStorage` do navegador, na chave `michelle-farias-plano-b` (as fichas de anamnese ficam na chave `mf-b-anamnese`). Só aquele navegador, naquele aparelho, vê os dados. Limpar os dados do navegador apaga tudo, então é bom baixar a cópia de segurança em Ajustes de vez em quando.
+- **Fora do Claude** (GitHub Pages ou arquivo aberto no computador): no `localStorage` do navegador, na chave `michelle-farias-plano-b` (as fichas de anamnese ficam criptografadas no IndexedDB, no banco `mf-b-anamnese`). Só aquele navegador, naquele aparelho, vê os dados. Limpar os dados do navegador apaga tudo, então é bom baixar a cópia de segurança em Ajustes de vez em quando.
 
 ### Dados de exemplo
 
@@ -132,7 +145,7 @@ Os registros de `js/exemplos.js` são fictícios: os nomes são inventados e os 
 
 ## Privacidade
 
-O app guarda dados pessoais das clientes, incluindo observações de saúde, como alergia a metais. Por isso o uso real deve seguir a Lei Geral de Proteção de Dados (Lei nº 13.709/2018): registrar só o necessário, pedir o consentimento da cliente para dados de saúde e tratar com o responsável os dados de menores de idade. Por isso a ficha de anamnese só salva com o consentimento marcado e a assinatura.
+O app guarda dados pessoais das clientes, incluindo observações de saúde, como alergia a metais. Por isso o uso real deve seguir a Lei Geral de Proteção de Dados (Lei nº 13.709/2018): registrar só o necessário, pedir o consentimento da cliente para dados de saúde e tratar com o responsável os dados de menores de idade. Por isso a ficha de anamnese só salva com o consentimento marcado e a assinatura, e as fichas ficam criptografadas, abertas só com a senha da Michelle.
 
 Os dados digitados no app não vão para o GitHub. Nunca suba para o repositório uma cópia de segurança com dados reais: o `.gitignore` já bloqueia os arquivos `michelle-farias-plano-b-*.json` e `fichas-anamnese-*.json`.
 
